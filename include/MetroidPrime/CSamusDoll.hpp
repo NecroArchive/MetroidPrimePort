@@ -19,6 +19,11 @@ class CGenDescription;
 
 class CSamusDoll {
 public:
+#ifdef TARGET_PC
+  // The character of ANCS_ItemScreenSamus that has a suit's head, and the visor in it.
+  static int PortSuitCharacter(int suit);
+  static const char* PortVisorModel(int suit);
+#endif
   CSamusDoll(const CDependencyGroup& suitDgrp, const CDependencyGroup& ballDgrp,
              const CPlayerState::EPlayerSuit suit, const CPlayerState::EBeamId beam,
              const bool hasSpiderBall, const bool hasGrappleBeam);

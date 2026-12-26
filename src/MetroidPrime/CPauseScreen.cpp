@@ -2,6 +2,9 @@
 #include "MetroidPrime/CInventoryScreen.hpp"
 #include "MetroidPrime/CLogBookScreen.hpp"
 #include "MetroidPrime/COptionsScreen.hpp"
+#ifdef TARGET_PC
+#include "MetroidPrime/CPortVrOptionsScreen.hpp"
+#endif
 
 #include "GuiSys/CAuiImagePane.hpp"
 #include "GuiSys/CGuiFrame.hpp"
@@ -39,6 +42,14 @@
 #include <float.h>
 
 CPauseScreen::ESubScreen CPauseScreen::GetPreviousSubscreen(ESubScreen screen) {
+#ifdef TARGET_PC
+  if (screen == kSS_Inventory && CPortVrOptionsScreen::Offered()) {
+    return kSS_PortVrOptions;
+  }
+  if (screen == kSS_PortVrOptions) {
+    return kSS_Options;
+  }
+#endif
   if (screen == kSS_Inventory) {
     return kSS_Options;
   }
@@ -52,6 +63,14 @@ CPauseScreen::ESubScreen CPauseScreen::GetPreviousSubscreen(ESubScreen screen) {
 }
 
 CPauseScreen::ESubScreen CPauseScreen::GetNextSubscreen(ESubScreen screen) {
+#ifdef TARGET_PC
+  if (screen == kSS_Options && CPortVrOptionsScreen::Offered()) {
+    return kSS_PortVrOptions;
+  }
+  if (screen == kSS_PortVrOptions) {
+    return kSS_Inventory;
+  }
+#endif
   if (screen == kSS_Inventory) {
     return kSS_LogBook;
   }
@@ -255,7 +274,8 @@ CPauseScreenBase* CPauseScreen::BuildPauseSubScreen(ESubScreen screen, const CSt
                                                     CGuiFrame& frame) const {
   const CStringTable& pauseStrg = *x14_strgPauseScreen.GetObject();
 #ifdef TARGET_PC
-  if (screen == kSS_LogBook || screen == kSS_Options || screen == kSS_Inventory) {
+  if (screen == kSS_LogBook || screen == kSS_Options || screen == kSS_Inventory ||
+      screen == kSS_PortVrOptions) {
     PortPauseLighting::EnterScreen(screen == kSS_Inventory,
         mgr.GetPlayerState()->HasPowerUp(CPlayerState::kIT_PhazonSuit));
   }
@@ -267,6 +287,10 @@ CPauseScreenBase* CPauseScreen::BuildPauseSubScreen(ESubScreen screen, const CSt
     return rs_new COptionsScreen(mgr, frame, pauseStrg);
   case kSS_Inventory:
     return rs_new CInventoryScreen(mgr, frame, pauseStrg, x20_suitDgrp, x24_ballDgrp);
+#ifdef TARGET_PC
+  case kSS_PortVrOptions:
+    return rs_new CPortVrOptionsScreen(mgr, frame, pauseStrg);
+#endif
   case kSS_ToGame:
   case kSS_ToMap:
   default:
@@ -334,11 +358,24 @@ void CPauseScreen::TransitionComplete() {
   x7c_screens[x78_activeIdx] = rstl::auto_ptr< CPauseScreenBase >();
   x78_activeIdx = 1 - x78_activeIdx;
   x8_curSubscreen = xc_nextSubscreen;
+#ifdef TARGET_PC
+  x40_textpane_a->TextSupport().SetText(PortSubscreenName(GetPreviousSubscreen(x8_curSubscreen)));
+  x44_textpane_b->TextSupport().SetText(PortSubscreenName(GetNextSubscreen(x8_curSubscreen)));
+#else
   x40_textpane_a->TextSupport().SetText(
       x14_strgPauseScreen.GetObject()->GetString(GetPreviousSubscreen(x8_curSubscreen) + 6));
   x44_textpane_b->TextSupport().SetText(
       x14_strgPauseScreen.GetObject()->GetString(GetNextSubscreen(x8_curSubscreen) + 6));
+#endif
 }
+
+#ifdef TARGET_PC
+rstl::wstring CPauseScreen::PortSubscreenName(ESubScreen screen) const {
+  return screen == kSS_PortVrOptions
+             ? rstl::wstring_l(CPortVrOptionsScreen::Name())
+             : rstl::wstring(x14_strgPauseScreen.GetObject()->GetString(screen + 6));
+}
+#endif
 
 void CPauseScreen::Draw() const {
   if (!IsLoaded()) {
@@ -990,6 +1027,24 @@ void CPauseScreenBase::SetRightTableSelection(int oldSel, int newSel) {
 void CPauseScreenBase::RightTableSelectionChanged(int oldSel, int newSel) {}
 
 void CPauseScreenBase::OnRightTableCancel(CGuiTableGroup* caller) { ChangeMode(kM_LeftTable); }
+
+#ifdef TARGET_PC
+void CPauseScreenBase::PortRingTitles() {
+  const int firstMod = x18_firstViewRightSel % 5;
+  for (int i = 0; i < x144_model_titles.size(); ++i) {
+    CGuiModel* model = x144_model_titles[i];
+    const int row = i >= firstMod ? -firstMod : 5 - firstMod;
+    model->SetO2PTransform(CTransform4f::Translate(0.f, 0.f, x38_highlightPitch * row) *
+                           model->GetTransform());
+  }
+}
+
+void CPauseScreenBase::PortResetTitles() {
+  for (int i = 0; i < x144_model_titles.size(); ++i) {
+    x144_model_titles[i]->SetO2PTransform(x144_model_titles[i]->GetTransform());
+  }
+}
+#endif
 
 void CPauseScreenBase::TransitioningAway() {}
 

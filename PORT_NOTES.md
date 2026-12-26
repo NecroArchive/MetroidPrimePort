@@ -1,3 +1,63 @@
+## 2026-12-26: VR Options in the pause menu, a quicker menu stick, Quit Game
+
+Asked for by the player: the VR settings on a pause screen of their own with Samus's helmet in the
+middle, a menu that answers the stick at once, and a Quit Game that closes the game.
+
+**VR Options.** While the headset runs, L and R go Log Book, Options, VR Options, Inventory. The
+screen is made like Options, in the game's own frame: Movement, Controls, Aiming, Visor and Display
+on the left, their settings on the right, the choice or slider in the middle with its value and a
+sentence on what it does, Restore Defaults at the end of each page. 47 settings, everything a player
+changes by feel; the calibrations in millimetres and degrees stay in the VR menu (left stick click).
+
+- `platform/include/vr/vr_options.h`: the list. Each option names its row of the VR menu, whose
+  steps, limits and text it uses, so the two always agree. `port_vr_options_tests` walks them all.
+- `CPortVrOptionsScreen`: the screen. Render Scale, Refresh Rate and Processor Speed are put in
+  place 0.6 s after the last push, because the headset restarts its picture for them.
+- `CPortHelmetDoll`: the helmet of the suit Samus wears, turning, in 3D on the menu's screen. The
+  disc has no such model. `platform/include/port_helmet_model.h` cuts it out of the suit of the
+  Inventory screen when it is loaded: the triangles that follow the head's bones, with the visor the
+  game has as a model of its own, and black inside. `port_helmet_model_tests`, which also reads the
+  eight suits from a folder of disc files. The first version showed Samus's face behind the visor,
+  which the player found creepy: the head's skin, eyes and hair are left out now, the helmet is
+  smaller, and its visor is opaque. The game's visors are glass, by an alpha in their material's
+  constant colors: `SolidGlass` makes a copy without, drawn at 0.6 of its color, since the glass is
+  colored for shining over a face.
+
+**The stick.** Three things made the menus slow to answer:
+
+- A move needed 0.7 of the game's range, where a GameCube stick at its edge gives 0.75: nearly the
+  full push, and more than a slanted one ever gives. Now 0.3, the stronger axis wins, and it lets go
+  at 0.2.
+- A held direction waited 0.6 s, then ran at 20 rows a second. Now 0.35 s, 9 rows a second, and 20
+  after a dozen.
+- A slider moved for as long as it was held, end to end in one second, however few steps it had: a
+  short push did nothing one could see. Now a push is one step at once, and a held one steps on.
+  Sliders of more than 64 steps still slide.
+
+`platform/include/port_menu_stick.h` (`port_menu_stick_tests`), used by `CFinalInput`,
+`CRepeatState`, `CGuiTableGroup` and `CGuiSliderGroup`; only menus ask for the stick this way.
+Measured from L or R to the next screen: 0.5 s, the fade, with nothing to load.
+
+**Quit Game** closes the game after Yes, as the overlay's Quit does, saving the settings. It went
+back to the title.
+
+**Options without the television's rows.** Screen Brightness, Horizontal and Vertical Position and
+Stretch set the GameCube's video output, which nothing reads in the port. They are gone from the
+pause menu's Display page, which keeps the port's own rows, and the title's Options has no Display
+page any more. With or without a headset (`FrontEndCategory`, `CPauseScreenFrame.cpp`).
+
+The headset's screen can now also show each eye a picture of its own (Echoes' title does), so the
+presentation code changed here too (`OpenXRPresentation::stereo_screen`). Nothing in this game asks
+for it.
+
+Original Experience keeps the game's own stick, sliders and way back to the title.
+
+Checked in the stand-in headset: all five pages, both kinds of choice, sliders step by step and
+held, a half push, scrolling, Restore Defaults, Set Height, Recenter, the way to Options, Log Book
+and Inventory and back, the helmets of all eight suits, the title's Options, and Quit Game (the game
+ends cleanly). `ctest -L port`: the four known failures. The stick, VR Options with the helmet and
+its opaque visor, and Quit Game are confirmed by the player in the headset (2026-12-26).
+
 ## 2026-12-25: the Quest controllers' buttons in the prompts
 
 Asked for by the player: button prompts that look like the Quest controllers' buttons. While the VR

@@ -76,6 +76,11 @@ static bool PortDollHasCannon(int suit) {
 }
 #endif
 
+#ifdef TARGET_PC
+int CSamusDoll::PortSuitCharacter(int suit) { return skSuitToCharacterType[suit]; }
+const char* CSamusDoll::PortVisorModel(int suit) { return skVisorModels[suit]; }
+#endif
+
 CSamusDoll::CSamusDoll(const CDependencyGroup& suitDgrp, const CDependencyGroup& ballDgrp,
                        const CPlayerState::EPlayerSuit suit, const CPlayerState::EBeamId beam,
                        const bool hasSpiderBall, const bool hasGrappleBeam)

@@ -17,6 +17,9 @@ public:
 
   private:
     float x0_timer;
+#ifdef TARGET_PC
+    int mPortSteps = 0; // moves since the direction was pushed
+#endif
   };
 
   ~CGuiTableGroup() override;

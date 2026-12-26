@@ -48,6 +48,7 @@ private:
   bool x2a0_24_inOptionBody : 1;
 #ifdef TARGET_PC
   uint mPortRowCount; // rows last frame (Twin Stick shows Stick Aim Speed)
+  bool mPortQuitting = false; // Quit Game has asked the port to close
 #endif
 };
 CHECK_SIZEOF(COptionsScreen, 0x2a4)

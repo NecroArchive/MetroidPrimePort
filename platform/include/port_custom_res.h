@@ -49,6 +49,11 @@ enum : uint32_t {
   kLegendRingTxtr = 0xDEAF0201,
   kLegendCrossTxtr = 0xDEAF0202,
   kLegendMarkTxtr = 0xDEAF0203,
+  // Samus's helmet, cut from the suit (port_helmet_model.h), one id per suit, and its visor with
+  // solid glass, in the same order: SetHelmetSuit first.
+  kHelmetCmdl = 0xDEAF0300,
+  kHelmetVisorCmdl = kHelmetCmdl + 8,
+  kHelmetEnd = kHelmetVisorCmdl + 8,
   kShieldBase = 0xDEAF0120,
   kShieldEnd = kShieldBase + 8 * 7,
 };
@@ -84,6 +89,12 @@ using DiscReader = std::function<bool(uint32_t id, std::vector<uint8_t>& out)>;
 // when its disc source is missing or not the expected layout. Pointers stay
 // valid for the whole run.
 const Resource* Find(uint32_t id, const DiscReader& read);
+
+// The suit helmet `helmet` (from kHelmetCmdl) is cut from: its model, skin and skeleton, with the
+// model of its visor. The next Find builds both again when they are others than before.
+void SetHelmetSuit(uint32_t helmet, uint32_t model, uint32_t skin, uint32_t skeleton, uint32_t visor);
+// Builds every helmet again: a mod may have changed what those ids hold.
+void ForgetHelmets();
 
 // The SCAN id of a scan showing `text` (UTF-8, in the game's text markup),
 // made on first use of `key`; the same key always gets the same id (its STRG

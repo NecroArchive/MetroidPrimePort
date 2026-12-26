@@ -1066,6 +1066,8 @@ if(MP_BUILD_TESTS)
         INCLUDES platform/include extern/aurora/include extern/aurora/lib)
     mp_port_test(port_vr_menu_tests SOURCES tests/port_vr_menu.cpp
         INCLUDES platform/include extern/aurora/include extern/aurora/lib)
+    mp_port_test(port_vr_options_tests SOURCES tests/port_vr_options.cpp
+        INCLUDES platform/include extern/aurora/include extern/aurora/lib)
     if(MP_ENABLE_OPENXR AND MP_OPENXR_TARGET)
         mp_port_test(port_vr_panel_pose_tests SOURCES tests/port_vr_panel_pose.cpp
             INCLUDES platform/include DEFINITIONS MP_ENABLE_OPENXR)
@@ -1734,13 +1736,15 @@ if(MP_BUILD_TESTS)
         EXACT_IEEE)
     mp_port_test(port_hdr_scene_policy_tests
         SOURCES tests/port_hdr_scene_policy.cpp
-        INCLUDES include extern/aurora/include
+        INCLUDES include platform/include extern/aurora/include
         DEFINITIONS TARGET_PC VERSION=0)
     mp_port_test(port_actor_shadow_tests SOURCES tests/port_actor_shadow.cpp INCLUDES platform/include)
     mp_port_test(port_projected_decal_tests SOURCES tests/port_projected_decal.cpp INCLUDES platform/include)
     mp_port_test(port_visor_mesh_tests SOURCES tests/port_visor_mesh.cpp INCLUDES platform/include)
     mp_port_test(port_hold_toggle_tests SOURCES tests/port_hold_toggle.cpp INCLUDES platform/include)
     mp_port_test(port_pointer_tests SOURCES tests/port_pointer.cpp INCLUDES platform/include)
+    mp_port_test(port_menu_stick_tests SOURCES tests/port_menu_stick.cpp INCLUDES platform/include)
+    mp_port_test(port_helmet_model_tests SOURCES tests/port_helmet_model.cpp INCLUDES platform/include)
     mp_port_test(port_input_engine_tests
         SOURCES tests/port_input_engine.cpp platform/input/port_input_engine.cpp
         INCLUDES platform/include)

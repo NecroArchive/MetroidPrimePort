@@ -177,15 +177,29 @@ struct SOptionCategory {
   const SGameOption* options;
 };
 static SOptionCategory skGameOptions[] = {
-    {5, skVisorOptions},      {5, skDisplayOptions}, {4, skSoundOptions},
-    {4, skControllerOptions}, {0, nullptr},
+    {5, skVisorOptions},
+    {5, skDisplayOptions},
+    {4, skSoundOptions},
+    {4, skControllerOptions},
+    {0, nullptr},
 };
+
+// The category behind a row of the title's Options. Port: the Display category is gone from there.
+// Its rows set the GameCube's video output (brightness by the copy filter, the picture's place and
+// width on the tube), which nothing reads here.
+static int FrontEndCategory(int row) {
+#ifdef TARGET_PC
+  return row == 0 ? row : row + 1;
+#else
+  return row;
+#endif
+}
 
 #ifdef TARGET_PC
 // Port settings (the ones also in the debug overlay) shown on the pause screen,
 // after each category's retail rows. The left table has no free category (the
 // fifth is Quit Game), so the right table scrolls instead. The title-screen
-// Options keeps the retail tables: its frame has no scrolling. These rows have
+// Options goes without them: its frame has no scrolling. These rows have
 // no STRG entries, so their labels live here.
 enum EPortOption {
   kPO_AspectRatio = kGO_RestoreDefaults + 1,
@@ -243,11 +257,8 @@ static const SGameOption skPortVisorOptions[] = {
     {PORT_OPTION(kPO_ElevatorRide), -1, 0.f, 2.f, 1.f, kOT_TripleEnum},
     {kGO_RestoreDefaults, 35, 0.f, 1.f, 1.f, kOT_RestoreDefaults},
 };
+// Without the retail rows, which do nothing here (FrontEndCategory).
 static const SGameOption skPortDisplayOptions[] = {
-    {kGO_ScreenBrightness, 25, 0.f, 8.f, 1.f, kOT_Float},
-    {kGO_ScreenOffsetX, 26, -30.f, 30.f, 1.f, kOT_Float},
-    {kGO_ScreenOffsetY, 27, -30.f, 30.f, 1.f, kOT_Float},
-    {kGO_ScreenStretch, 28, -10.f, 10.f, 1.f, kOT_Float},
     {PORT_OPTION(kPO_OriginalExperience), -1, 0.f, 1.f, 1.f, kOT_DoubleEnum},
     {PORT_OPTION(kPO_AspectRatio), -1, 0.f, 2.f, 1.f, kOT_TripleEnum},
     {PORT_OPTION(kPO_WidescreenHUD), -1, 0.f, 1.f, 1.f, kOT_DoubleEnum},
@@ -805,6 +816,7 @@ COptionsScreen::COptionsScreen(const CStateManager& mgr, CGuiFrame& frame,
 COptionsScreen::~COptionsScreen() {
   CSfxManager::SfxStop(x1a4_sliderSfx);
 #ifdef TARGET_PC
+  PortResetTitles();
   // Write any port setting changed here now, not only at exit: Android can
   // kill the app without running exit handlers.
   PortDebug::SaveSettingsNow();
@@ -859,6 +871,16 @@ void COptionsScreen::Update(float dt, CRandom16& rand, CArchitectureQueue& queue
   x194_tablegroup_triple->SetColor(color);
   if (!x19c_quitGame.null()) {
     const EQuitAction action = x19c_quitGame->Update(dt);
+#ifdef TARGET_PC
+    // Port: Quit Game closes the game, as its name says, saving the settings on the way. The
+    // GameCube has nowhere to close to and goes back to the title: so does the Original experience.
+    if (action == kQA_Yes && !PortDebug::OriginalExperience()) {
+      if (!mPortQuitting) {
+        mPortQuitting = true;
+        PortDebug::RequestQuit();
+      }
+    } else
+#endif
     if (action == kQA_Yes) {
       queue.Push(MakeMsg::CreateQuitGameplay(kAMT_Game));
       CSfxManager::SetChannel(CSfxManager::kSC_Default);
@@ -981,9 +1003,7 @@ void COptionsScreen::UpdateRightTable() {
 }
 
 #ifdef TARGET_PC
-// The titles of the rows in view, for categories that scroll. The title models
-// behind them are a ring, rotated as in CLogBookScreen::UpdateRightTitles, so
-// the base class's highlight (row index % 5) lands on the selected row.
+// The titles of the rows in view, for categories that scroll.
 void COptionsScreen::UpdateRightTitles() {
   const SOptionCategory& category =
       GetOptionCategory(x70_tablegroup_leftlog->GetUserSelection(), false);
@@ -1001,13 +1021,7 @@ void COptionsScreen::UpdateRightTitles() {
       pane->TextSupport().SetText(rstl::wstring_l(L""));
     }
   }
-  const int firstMod = x18_firstViewRightSel % 5;
-  for (int i = 0; i < x144_model_titles.size(); ++i) {
-    CGuiModel* model = x144_model_titles[i];
-    const int row = i >= firstMod ? -firstMod : 5 - firstMod;
-    model->SetO2PTransform(CTransform4f::Translate(0.f, 0.f, x38_highlightPitch * row) *
-                           model->GetTransform());
-  }
+  PortRingTitles();
 }
 #endif
 
@@ -1235,7 +1249,15 @@ void SOptionsFrontEndFrame::FinishedLoading() {
   for (int i = 0; i < 4; ++i) {
     char name[32];
     sprintf(name, "textpane_filename%d", i);
-    SetTextPanePair(x1c_loadedFrame, name, x20_loadedPauseStrg->GetString(16 + i));
+#ifdef TARGET_PC
+    if (FrontEndCategory(i) > 3) {
+      SetTextPanePair(x1c_loadedFrame, name, L"");
+      x24_tablegroup_leftmenu->GetWorkerWidget(i)->SetIsSelectable(false);
+      continue;
+    }
+#endif
+    SetTextPanePair(x1c_loadedFrame, name,
+                    x20_loadedPauseStrg->GetString(16 + FrontEndCategory(i)));
   }
   x2c_tablegroup_double->SetVertical(false);
   x30_tablegroup_triple->SetVertical(false);
@@ -1250,7 +1272,8 @@ void SOptionsFrontEndFrame::FinishedLoading() {
 }
 
 void SOptionsFrontEndFrame::SetRightUIText() {
-  const SOptionCategory& options = skGameOptions[x24_tablegroup_leftmenu->GetUserSelection()];
+  const SOptionCategory& options =
+      skGameOptions[FrontEndCategory(x24_tablegroup_leftmenu->GetUserSelection())];
   for (int i = 0; i < 5; ++i) {
     char name[32];
     sprintf(name, "textpane_right%d", i);
@@ -1267,7 +1290,8 @@ void SOptionsFrontEndFrame::SetRightUIText() {
 
 void SOptionsFrontEndFrame::HandleRightSelectionChange() {
   DeactivateRightMenu();
-  const SOptionCategory& category = skGameOptions[x24_tablegroup_leftmenu->GetUserSelection()];
+  const SOptionCategory& category =
+      skGameOptions[FrontEndCategory(x24_tablegroup_leftmenu->GetUserSelection())];
   const SGameOption& option = category.options[x28_tablegroup_rightmenu->GetUserSelection()];
   switch (option.type) {
   case kOT_Float:
@@ -1341,7 +1365,8 @@ void SOptionsFrontEndFrame::DoMenuSelectionChange(CGuiTableGroup* caller, int ol
                           CSfxManager::kAllAreas);
   } else if (caller == x2c_tablegroup_double || caller == x30_tablegroup_triple) {
     if (x28_tablegroup_rightmenu->GetIsActive()) {
-      const SOptionCategory& category = skGameOptions[x24_tablegroup_leftmenu->GetUserSelection()];
+      const SOptionCategory& category =
+          skGameOptions[FrontEndCategory(x24_tablegroup_leftmenu->GetUserSelection())];
       const SGameOption& option = category.options[x28_tablegroup_rightmenu->GetUserSelection()];
       const int selection = caller->GetUserSelection();
       CGameOptions::SetOption(option.option, selection);
@@ -1423,7 +1448,8 @@ bool SOptionsFrontEndFrame::ProcessUserInput(const CFinalInput& input, CSaveGame
                             CSfxManager::kAllAreas);
     } else {
       x1c_loadedFrame->ProcessUserInput(input);
-      CGameOptions::TryRestoreDefaults(input, x24_tablegroup_leftmenu->GetUserSelection(),
+      CGameOptions::TryRestoreDefaults(input,
+                                       FrontEndCategory(x24_tablegroup_leftmenu->GetUserSelection()),
                                        x28_tablegroup_rightmenu->GetUserSelection(), true);
     }
   }
@@ -1444,7 +1470,8 @@ void SOptionsFrontEndFrame::SetTableColors(CGuiTableGroup* table) const {
 
 void SOptionsFrontEndFrame::DoSliderChange(CGuiSliderGroup* caller, float value) {
   if (x28_tablegroup_rightmenu->GetIsActive()) {
-    const SOptionCategory& category = skGameOptions[x24_tablegroup_leftmenu->GetUserSelection()];
+    const SOptionCategory& category =
+        skGameOptions[FrontEndCategory(x24_tablegroup_leftmenu->GetUserSelection())];
     const EGameOption option =
         category.options[x28_tablegroup_rightmenu->GetUserSelection()].option;
     CGameOptions::SetOption(option, caller->GetCurVal());

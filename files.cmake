@@ -365,6 +365,8 @@ set(MP_GAME_SOURCES
     src/MetroidPrime/CPauseScreenBlur.cpp
     src/MetroidPrime/CPauseScreen.cpp
     src/MetroidPrime/CPauseScreenFrame.cpp
+    src/MetroidPrime/CPortHelmetDoll.cpp
+    src/MetroidPrime/CPortVrOptionsScreen.cpp
     src/MetroidPrime/CPhysicsActor.cpp
     src/MetroidPrime/CPhysicsState.cpp
     src/MetroidPrime/CPreFrontEnd.cpp

@@ -1,5 +1,6 @@
 #include "port_custom_res.h"
 #include "port_bytes.h"
+#include "port_helmet_model.h"
 
 #include "port_log.h"
 
@@ -58,6 +59,41 @@ uint32_t TextRevision(uint32_t id) {
   TextRegistry& registry = Texts();
   std::lock_guard<std::mutex> lock(registry.mutex);
   return index < registry.revisions.size() ? registry.revisions[index] : 0;
+}
+
+// The helmets' suits (SetHelmetSuit); `revision` as the texts'.
+struct HelmetSuit {
+  uint32_t model = 0, skin = 0, skeleton = 0, visor = 0, revision = 0;
+};
+struct HelmetSuits {
+  std::mutex mutex;
+  HelmetSuit suits[kHelmetVisorCmdl - kHelmetCmdl];
+};
+
+HelmetSuits& Helmets() {
+  static HelmetSuits helmets;
+  return helmets;
+}
+
+HelmetSuit HelmetSuitOf(uint32_t id) {
+  HelmetSuits& helmets = Helmets();
+  std::lock_guard<std::mutex> lock(helmets.mutex);
+  return helmets.suits[(id - kHelmetCmdl) % (kHelmetVisorCmdl - kHelmetCmdl)];
+}
+
+bool BuildHelmet(uint32_t id, const DiscReader& read, Resource& out) {
+  const HelmetSuit suit = HelmetSuitOf(id);
+  std::vector<uint8_t> model, skin, skeleton;
+  out.type = kCMDL;
+  if (id >= kHelmetVisorCmdl) {
+    if (suit.visor == 0 || !read(suit.visor, model))
+      return false;
+    if (!PortHelmetModel::SolidGlass(model, out.data))
+      out.data = std::move(model); // another's: as it is
+    return true;
+  }
+  return suit.model != 0 && read(suit.model, model) && read(suit.skin, skin) && read(suit.skeleton, skeleton) &&
+         PortHelmetModel::Cut(model, skin, skeleton, out.data);
 }
 
 bool BuildText(uint32_t id, Resource& out) {
@@ -155,6 +191,8 @@ bool Build(uint32_t id, const DiscReader& read, Resource& out) {
     return BuildText(id, out);
   if (id >= kLegendDotTxtr && id <= kLegendMarkTxtr)
     return BuildLegend(id, out);
+  if (id >= kHelmetCmdl && id < kHelmetEnd)
+    return BuildHelmet(id, read, out);
   // Each model's texture patches (material set 0 index -> texture).
   struct TexturePatch {
     uint32_t index, texture;
@@ -400,7 +438,9 @@ const Resource* Find(uint32_t id, const DiscReader& read) {
   static std::map<uint32_t, Built> sBuilt;
   static std::vector<std::unique_ptr<Resource>> sRetired;
   std::lock_guard<std::mutex> lock(sMutex);
-  const uint32_t revision = id >= kTextBase ? TextRevision(id) : 0;
+  const uint32_t revision = id >= kTextBase                          ? TextRevision(id)
+                            : id >= kHelmetCmdl && id < kHelmetEnd ? HelmetSuitOf(id).revision
+                                                                   : 0;
   const auto found = sBuilt.find(id);
   if (found != sBuilt.end() && found->second.revision == revision)
     return found->second.resource.get();
@@ -408,7 +448,8 @@ const Resource* Find(uint32_t id, const DiscReader& read) {
   if (!Build(id, read, *resource)) {
     // Unknown ids fail quietly (a randomprime disc's other custom assets are
     // found in its PAKs before this is asked); a known one means an odd disc.
-    if (id <= kCombatAncs || (id >= kDoorPowerHolorimTxtr && id < kShieldEnd))
+    if (id <= kCombatAncs || (id >= kDoorPowerHolorimTxtr && id < kShieldEnd) ||
+        (id >= kHelmetCmdl && id < kHelmetEnd))
       PortLog::Write("custom resource %08X: disc source missing or unexpected\n", id);
     resource.reset();
   }
@@ -418,6 +459,23 @@ const Resource* Find(uint32_t id, const DiscReader& read) {
   built.resource = std::move(resource);
   built.revision = revision;
   return built.resource.get();
+}
+
+void SetHelmetSuit(uint32_t helmet, uint32_t model, uint32_t skin, uint32_t skeleton, uint32_t visor) {
+  if (helmet < kHelmetCmdl || helmet >= kHelmetVisorCmdl)
+    return;
+  HelmetSuits& helmets = Helmets();
+  std::lock_guard<std::mutex> lock(helmets.mutex);
+  HelmetSuit& suit = helmets.suits[helmet - kHelmetCmdl];
+  if (suit.model != model || suit.skin != skin || suit.skeleton != skeleton || suit.visor != visor)
+    suit = {model, skin, skeleton, visor, suit.revision + 1};
+}
+
+void ForgetHelmets() {
+  HelmetSuits& helmets = Helmets();
+  std::lock_guard<std::mutex> lock(helmets.mutex);
+  for (HelmetSuit& suit : helmets.suits)
+    ++suit.revision;
 }
 
 uint32_t TextScan(uint64_t key, const std::string& text) {

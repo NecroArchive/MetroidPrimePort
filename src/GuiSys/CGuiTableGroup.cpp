@@ -15,6 +15,12 @@ void CGuiTableGroup::ProcessUserInput(const CFinalInput& input) {
     bool increment =
         xd1_vertical ? input.DLADown() || input.DDPDown() : input.DLARight() || input.DDPRight();
 
+#ifdef TARGET_PC
+    // Port: a stick flicked straight over to the other side starts afresh there.
+    if (decrement) {
+      xbc_incRepeat.Update(input.Time(), false);
+    }
+#endif
     if (xb8_decRepeat.Update(input.Time(), decrement) && decrement) {
       DoDecrement();
       return;

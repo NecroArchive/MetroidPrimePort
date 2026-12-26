@@ -66,6 +66,13 @@ protected:
   void OnRightTableAdvance(CGuiTableGroup* caller);
   void OnTableSelectionChange(CGuiTableGroup* caller, int oldSel);
   void OnRightTableCancel(CGuiTableGroup* caller);
+#ifdef TARGET_PC
+  // A right table that scrolls: the title models behind its rows are a ring, turned as in
+  // CLogBookScreen::UpdateRightTitles, so that the highlight (row index % 5) lands on the selected
+  // row. A screen that turned them puts them back for the next one in its frame.
+  void PortRingTitles();
+  void PortResetTitles();
+#endif
 
   const CStateManager& x4_mgr;
   CGuiFrame& x8_frame;

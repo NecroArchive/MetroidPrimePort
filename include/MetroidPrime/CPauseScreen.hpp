@@ -6,13 +6,23 @@
 #include "rstl/auto_ptr.hpp"
 #include "rstl/reserved_vector.hpp"
 #include "rstl/single_ptr.hpp"
+#include "rstl/string.hpp"
 
 class CDependencyGroup;
 class CDvdRequest;
 
 class CPauseScreen {
 public:
-  enum ESubScreen { kSS_LogBook, kSS_Options, kSS_Inventory, kSS_ToGame, kSS_ToMap };
+  enum ESubScreen {
+    kSS_LogBook,
+    kSS_Options,
+    kSS_Inventory,
+    kSS_ToGame,
+    kSS_ToMap,
+#ifdef TARGET_PC
+    kSS_PortVrOptions, // PrimedGun: between Options and Inventory while the headset runs
+#endif
+  };
 
   CPauseScreen(int subscreen, const CDependencyGroup& suitDgrp, const CDependencyGroup& ballDgrp);
   ~CPauseScreen();
@@ -41,6 +51,9 @@ private:
   bool CheckLoadComplete(const CStateManager& mgr);
   void InitializeFrameGlue();
   bool InputEnabled() const;
+#ifdef TARGET_PC
+  rstl::wstring PortSubscreenName(ESubScreen screen) const;
+#endif
   void TransitionComplete();
 
   ESubScreen x0_initialSubscreen;

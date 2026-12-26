@@ -5,6 +5,8 @@
 #include "rstl/math.hpp"
 
 #ifdef TARGET_PC
+#include "port_debug.h"
+#include "port_menu_stick.h"
 #include <math.h>
 #endif
 
@@ -67,7 +69,48 @@ void CGuiSliderGroup::ProcessUserInput(const CFinalInput& input) {
   }
 }
 
+#ifdef TARGET_PC
+bool CGuiSliderGroup::PortStep(float dt) {
+  const float range = xbc_maxVal - xb8_minVal;
+  const float steps = xc8_increment > 0.f ? range / xc8_increment : 0.f;
+  if (steps < 1.f || PortDebug::OriginalExperience() || (!mPortStepped && steps > 64.f)) {
+    return false;
+  }
+  const EState held = xf4_24_inputPending ? xf0_state : kS_None;
+  if (held != mPortHeld) {
+    mPortHeld = held;
+    mPortSteps = 0;
+    mPortWait = 0.f;
+  } else {
+    mPortWait -= dt;
+  }
+  mPortShown -= dt;
+  while (held != kS_None && mPortWait <= 0.f) {
+    const float before = xc0_roundedCurVal;
+    const float after =
+        CMath::Clamp(xb8_minVal, before + (held == kS_Increasing ? xc8_increment : -xc8_increment),
+                     xbc_maxVal);
+    mPortWait += PortMenuStick::StepDelay(++mPortSteps, steps);
+    if (after == before) {
+      mPortWait = 0.05f;
+      break;
+    }
+    xc0_roundedCurVal = after;
+    xc4_curVal = after;
+    mPortShown = 0.1f;
+    if (xd8_changeCallback) {
+      xd8_changeCallback(this, before);
+    }
+  }
+  xf0_state = mPortShown > 0.f ? kS_Increasing : kS_None;
+  return true;
+}
+#endif
+
 void CGuiSliderGroup::Update(float dt) {
+#ifdef TARGET_PC
+  if (!PortStep(dt)) {
+#endif
   float delta = dt * (xbc_maxVal - xb8_minVal);
   float upper;
   for (upper = xb8_minVal; upper <= xc4_curVal; upper += xc8_increment) {
@@ -96,6 +139,9 @@ void CGuiSliderGroup::Update(float dt) {
   if (oldRounded != xc0_roundedCurVal && xd8_changeCallback) {
     xd8_changeCallback(this, oldRounded);
   }
+#ifdef TARGET_PC
+  }
+#endif
   const float factor =
       xbc_maxVal == xb8_minVal ? 0.f : (xc4_curVal - xb8_minVal) / (xbc_maxVal - xb8_minVal);
   CGuiWidget* first = xcc_sliderRangeWidgets[0];

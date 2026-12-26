@@ -36,6 +36,10 @@ public:
   // Jumps to the increment nearest fraction (0..1) of the range, firing the
   // change callback as a pad step would.
   void PortSetFraction(float fraction);
+  // A press moves it by one increment at once, held it steps on (port_menu_stick.h), as a list
+  // does. The game's own slides from end to end in a second, whatever its range: one with few steps
+  // answers a press late and overshoots. On by itself for those; `stepped` asks for it.
+  void PortSetStepped(bool stepped) { mPortStepped = stepped; }
 #endif
 
 private:
@@ -48,6 +52,15 @@ private:
   TFunctor2< CGuiSliderGroup* const, const float > xd8_changeCallback;
   EState xf0_state;
   bool xf4_24_inputPending : 1;
+#ifdef TARGET_PC
+  bool PortStep(float dt); // false when it slides as the game's
+
+  bool mPortStepped = false;
+  EState mPortHeld = kS_None;
+  int mPortSteps = 0;     // since it was pressed
+  float mPortWait = 0.f;  // until the next
+  float mPortShown = 0.f; // the state says it moves for a moment after each: the sliding sound
+#endif
 };
 
 CHECK_SIZEOF(CGuiSliderGroup, 0xf8)

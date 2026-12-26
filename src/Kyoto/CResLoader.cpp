@@ -143,6 +143,7 @@ const std::map< uint, PortDiscResource >& PortDiscIndex() {
 void PortForgetDiscReads() {
   PortCannonRepair::Reset();
   PortOffhandRepair::Reset();
+  PortCustomRes::ForgetHelmets();
   sOffhandRepairReported = false;
   sCannonMirrorReported = false;
   sArmMirrorReported = false;
