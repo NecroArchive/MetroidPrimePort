@@ -524,7 +524,7 @@ void LauncherWindow::ShowSetupNotes() {
 <li>Check the Layout tab for controller bindings.</li>
 <li>To bring over your PrimedGun saves and settings, use Transfer PrimedGun Memory Card / Settings on this tab. Select your game first: a PAL disc uses the EUR card.</li>
 <li>Save states do not carry over from PrimedGun on Dolphin. Make sure to save normally before you transfer.</li>
-<li>Once in game, click the right stick for the floating panel of visors, map and pause, or straight for the map with the visor gesture on (<b>Controller</b> tab). Hold it for 1 second to set your height.</li>
+<li>Once in game, click the right stick to open or close the map, or hold it for 1 second to set your height. Beside your headset, the other hand picks a visor with its stick and scans with its trigger. The <b>Controller</b> tab can give the click to a floating panel of visors, map and pause instead.</li>
 <li>Settings changed here while the game runs apply in game at once (Enable VR waits for the next start). Changes made in game with F1 or the headset's menu show here too.</li>
 <li>Use Save Settings after changing PrimedGun options; Play saves them too.</li>
 </ul>)"),
