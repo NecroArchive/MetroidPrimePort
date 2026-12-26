@@ -58,6 +58,9 @@ and Inventory and back, the helmets of all eight suits, the title's Options, and
 ends cleanly). `ctest -L port`: the four known failures. The stick, VR Options with the helmet and
 its opaque visor, and Quit Game are confirmed by the player in the headset (2026-12-26).
 
+The shader list has the new menus' draws and the rest of the player's sessions since the last one,
+from the Quest and the PC captures: 10189 to 10306 rows.
+
 ## 2026-12-25: the Quest controllers' buttons in the prompts
 
 Asked for by the player: button prompts that look like the Quest controllers' buttons. While the VR
