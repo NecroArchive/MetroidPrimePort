@@ -39,10 +39,12 @@ ships no disc image, and neither does any package or release built from it.
    Quest, select the game in the launcher panel, then press **Play** to enter VR.
 3. Check the **Layout** tab for controller bindings and the **Controller** tab
    for input options.
-4. Once in game, tap and release the right stick to open or close a floating panel with
+4. Once in game, click the right stick to open or close a floating panel with
    four visor buttons, Map and Pause. Touch a button with the off-hand index
    finger; no grip press is needed. Lift the finger away before another press.
-   Hold the right-stick click for **1 second** to set height instead.
+   With the near-head visor gesture on, the click opens and closes the map instead;
+   **Right stick click** in the launcher and **RIGHT STICK CLICK** in the VR menu choose.
+   Hold the right-stick click for **1 second** to set height.
    Click the left stick for the in-headset settings menu. **RECENTER** at its top makes where
    you look the game's forward, on PC and Quest. With the near-head visor gesture on, the
    off-hand trigger pressed beside your head scans at once, until you let go.
